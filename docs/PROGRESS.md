@@ -9,6 +9,199 @@ for picking up work weeks later.
 
 ---
 
+## 2026-12-05 — Resources directory rebuild (local only, not committed or pushed)
+
+- **Migration 015** was run by the user in the Supabase SQL editor and checked: 12
+  `resource_categories` rows, all 124 resources linked to a category, and an empty
+  `resource_favorites` table. The live site is unaffected because the old columns are kept.
+- **Public pages:** `/resources` and `/resources/<category>`, plus sitemap entries.
+  - Built on the existing collapsible sidebar from `components/magic/sidebar`, the same one the
+    lessons use: icon mode, a drawer on phones, and Ctrl+B.
+  - Full-width card grid, `/` to search, quick views (Saved, Featured, New this month) and a
+    "New" label for tools added in the last 30 days.
+  - **Favourites belong to the learner account** (`resource_favorites`, owner-only RLS). A
+    signed-out visitor who clicks the heart gets the sign-in dialog.
+  - `proxy.ts` now exempts `resources` from the lesson-path check. Without that, every
+    `/resources/x` URL was rewritten to a 404.
+- **Admin `/admin/resources`** has two tabs.
+  - Resources tab:
+    - search, filter by category and status (including "No description"), and sort by
+      favourites or newest;
+    - edit description (EN + BN), featured flag, favicon refetch and favourite count;
+    - bulk add of up to 50 URLs, which fetches each page title and favicon.
+  - Categories tab: name in EN and BN, slug, icon picker and up/down ordering. A category can
+    only be deleted once it is empty.
+  - Bulk add and favicon fetching call `assertEditor()` (the `can_edit` RPC) before making any
+    outbound request.
+  - **Not tested in the browser**, because Claude can't sign in to the admin panel. `tsc` and
+    eslint are clean.
+- **Data changes (live DB, invisible to the current live code):**
+  - The existing 124 rows had `created_at` backdated to 2026-08-01, so they don't all show "New".
+  - Favicons: 111 of 124 saved to Cloudinary under `docs/resources/favicons/`, using
+    `scripts/resource-favicons.mjs`. The other 13 are old GitHub-hosted libraries with no
+    favicon, and they fall back to `thumbnail_url`.
+  - Category icons were set.
+- **Ctrl+K search now includes resources.**
+  - `resourcesSearchAction` in `lib/actions.ts` is loaded on first open, like the doc index.
+  - Results show an external-link icon and open in a new tab.
+  - When scores tie, the order is lessons, then tools, then resources.
+  - Tested in the browser: "color" shows lessons first, then Color Space and Color Mind.
+- **Backup** of every resource row: `scripts/reports/resources-backup-2026-12-05.json`.
+- **Cleanup approved by the user and applied** with `scripts/resources-cleanup-2026-12-05.mjs`,
+  then revalidated on localhost and on the live site.
+  - Kept the jQuery-era plugins, because students still use them.
+  - Deleted the dated sites: The AppGuruz, a hashnode "Gradient Background" post, Text Input
+    Effects, Code My UI, Font Zone and the Canva article.
+  - Deleted Lorem Ipsum and its now-empty category, since the site has its own lorem tool.
+  - Duplicates and mirrors: Font Awesome 4.7 deleted, and 5.15.1 renamed "Font Awesome" with the
+    current URL. Font Awesome and Boxicons moved to Free Icons. The Material Icons mirror now
+    points to the official Google Material Symbols. W3Schools JS and jQuery moved to the
+    W3Schools category. Cloudflare Pages URL updated.
+  - 18 live sites that block bots (Unsplash, Pexels, Behance, Midjourney and others) set to
+    `link_force_show`. A browser-UA curl confirmed they return 403, 429 or 401 and are not dead.
+- **thestocks.im import.** The user reported email permission from the site owner, in exchange
+  for letting them scrape this site later. Keep that email.
+  - Source: their public `https://thestocks.im/data/library.json` (5,461 tools in 35 categories).
+  - `python -I scripts/import_thestocks.py [--write] [--include-other]` maps their categories onto
+    ours (CATEGORY_MAP), creates the missing ones, strips ref/utm parameters, resolves short
+    links and skips duplicates. Report: `scripts/reports/thestocks-import.csv`.
+  - Inserted **3,094 tools**, keeping their names, descriptions and dates. Their "Other" feed
+    (2,250 Product Hunt launches) was held back and can be added with `--include-other`.
+  - Categories went from 11 to 34. Five existing ones were renamed: Stock Photos & Images,
+    Icons, Fonts, Font Tools, Colors.
+  - **Bug fixed:** PostgREST returns at most 1,000 rows. `getResources`, the admin list, bulk add
+    and `check-resource-links.mjs` now read in pages.
+  - Pages now carry only what they show (`lib/resources-directory.ts`): the overview has 8 per
+    category, a category page shows 120 with a "Show more" button, and search and Saved load the
+    full list on demand (`resourceIndexAction`). Compressed size is about 66–70 KB per page,
+    which is fine.
+  - Favicons for the new rows are being fetched by `scripts/resource-favicons.mjs` (1,000 per
+    run, so it is re-run until 0 remain).
+  - **Redesigned to match thestocks.im**, three panes:
+    - left: the collapsible category sidebar;
+    - middle: the tool list (Featured, Recently added, 8 per category on the overview, 150 at a
+      time in a category, and search);
+    - right: a live `<iframe>` preview of the selected site under a browser-style bar with the
+      address, Save (account favourite), Open in new tab, and Share (`navigator.share`, or copy
+      a `?tool=<id>` link).
+    - Below `lg` there is no preview: rows show the description and open the site in a new tab.
+      The site footer is hidden on `/resources*` so the panes fill the screen without page
+      scroll.
+    - **Many sites refuse iframes** (X-Frame-Options / CSP frame-ancestors). Migration
+      **016** adds `resources.embeddable`, filled by `scripts/check-embeddable.mjs`. Rows with
+      `false` show an info card with an "Open website" button instead of a broken frame.
+      016 was run by the user.
+    - Our own check found 1,544 sites that allow a preview, 993 that refuse (a refusal header on
+      a 403 page counts, as with coolors.co) and 673 it couldn't reach.
+      `scripts/seed-embeddable-from-thestocks.mjs` then marked 358 of the unreachable ones as
+      allowing a preview, using thestocks.im's `iframeEnabled` flag. The other 315 stay null.
+    - Final split: 1,902 can be previewed. The other 1,308 (refused or undecided) show an info
+      card with an "Open website" button, and the undecided ones also get a "Try preview anyway"
+      link. Tested in the browser: Coolors shows the card, Color Space shows the live preview.
+  - **Category order now follows the preview success rate** (user's request): the category whose
+    tools open in the preview most often comes first. Script:
+    `node scripts/order-categories-by-preview.mjs [--write]`. It is a snapshot, so re-run it
+    after re-running the embeddable check or adding many tools. Current top: CSS Generators
+    91%, Gradients 91%, JavaScript Libraries 88%. Bottom: Hosting 25%, AI Tools 13%,
+    W3Schools 0%.
+  - Inside each category, tools that open in the preview come first, then undecided ones, then
+    ones that refuse. This is sorted at render time in `buildDirectoryPage`, not stored, so it
+    follows each re-check automatically. Colors now starts with Adobe Color and Color Space,
+    and Coolors is near the end.
+  - Rows in the list have a hover heart (always shown when saved or on touch screens) and a
+    name + description tooltip.
+  - **The live site is not revalidated with the 3,000 rows.** The old live page would list them
+    all on one page, so the push and the revalidate must happen together. The
+  reports folder is git-ignored.
+- **Link checker caveat:** 21 rows are marked "dead", but most of them are big live sites
+  (Unsplash, Pexels, Behance, Awwwards, Midjourney, Flaticon) that block bots. They are false
+  positives and are currently hidden on the live site.
+- **Next:**
+  - User approval of the removal list.
+  - Researching new tools and writing every description (none exist yet).
+  - Bengali `/bn/resources`.
+  - Commit, then push once the user approves.
+
+---
+
+## 2026-12-02 — Basics Bengali re-translated with Sarvam (live DB, not committed)
+
+- **Why:** a review of 3 random lessons found the Claude Bengali accurate but stiff: too many
+  একটি, English sentence order, a few real meaning errors (প্রশ্নবিদ্ধ for "in question",
+  জরিমানা for "penalize"). The user wanted to try Sarvam's API (`SARVAM_API_KEY` in `.env.local`).
+- **Model choice:** tested on one sample paragraph. `mayura:v1` formal wrote CPU/RAM in Bengali
+  script, even inside `<code>`. Its colloquial and code-mixed modes were heavy Banglish ("read
+  করে"). `sarvam-translate:v1` (formal only, 2000-character limit) read best and was chosen.
+- **Script:** `scripts/translate-sarvam.mjs <category> [--write]`.
+  - Builds each lesson from the English blocks (same ids, anchors, images, code, quiz answers).
+  - Sarvam strips `<p>`/`<hr>`/`<li>`, so block tags are never sent to it.
+  - Inline markup is checked. If bold is lost mid-sentence, the sentence is kept and the bold
+    dropped. A lost `<b>Label:</b>` or a lost link or code is translated text node by text node.
+  - Translations are cached in `scripts/.cache/sarvam.json`, so a re-run is free.
+  - `--write` saves a rollback JSON, updates `doc_translations`, and POSTs the live
+    `/api/revalidate`.
+- **Done:** all 21 `basics/*` BN rows replaced and revalidated. Checked on the live site with
+  curl (the new headings are present).
+- **Sarvam usage was about 281K characters (about ₹563) for about 100K characters of text.**
+  The four runs sent 163K, 83K, 17.6K and 17.6K. The waste came from three things:
+  - Markup was sent along with the text, and blocks with broken markup were sent twice.
+  - The block-splitting fix changed the cache keys, so run 2 paid again for most text.
+  - A retry deleted the cache entry first, so every failing string was billed again on every
+    run.
+
+  The retry has been removed. A clean run on a new category should cost about 1.1× its plain
+  text.
+- **Rollback:** `scripts/reports/sarvam-basics-ROLLBACK-2026-12-02T06-22-10-360Z.json`. Reports
+  are git-ignored, so the only other copies are this file and the daily `backup/docs.json`.
+- **Quality caveats, not fixed:**
+  - Sarvam is formal and still somewhat literal.
+  - It sometimes transliterates terms (AI as এআই) and translates terminal error strings.
+  - It dropped the teaching labels "(ইনপুট)/(প্রসেস)/(আউটপুট)" in what-is-a-computer.
+  - 16 sentences lost bold. 4 sentences around links or code read choppy.
+  - Not clearly better than the old Claude text. Needs a native review before doing other
+    categories.
+- **Warning:** re-running `--write` overwrites any admin-panel edits made to these rows since.
+- **Office (same day):** all 37 `office/*` BN rows replaced and revalidated.
+  - Cost: estimated 64,891 characters; 67,469 were actually sent (about ₹135), on the first run
+    with no waste.
+  - 8 sentences lost bold, and 18 were translated text node by text node.
+  - Live check with curl on 3 pages passed.
+  - Rollback: `scripts/reports/sarvam-office-ROLLBACK-2026-12-02T06-59-27-898Z.json`.
+- **Programming (same day):** all 20 `programming/*` BN rows replaced and revalidated.
+  - Cost: 32,071 characters sent (about ₹64), against an estimate of 30,191.
+  - 36 text-node fallbacks, because the lessons have a lot of inline `<code>`.
+  - Live check with curl on 3 pages passed.
+  - Rollback: `scripts/reports/sarvam-programming-ROLLBACK-2026-12-02T07-17-42-385Z.json`.
+  - Sarvam spend today was about ₹762, leaving roughly ₹240 of free credits.
+- **HTML + CSS (same day), partially done.**
+  - Multiple keys: `SARVAM_API_KEY=k1,k2,...`. The user says Sarvam allows using several
+    accounts. All 3 keys ran out.
+  - Runs stopped for two reasons, both fixed:
+    - Sarvam rejects some text with 400 "potentially unsafe content". That text now stays
+      English and is cached as English.
+    - Inline text over 2000 characters. Text is now split at sentence ends before sending.
+  - New `--partial` option makes no API calls. It writes only lessons whose every string is
+    cached, and the rest keep their old Claude Bengali.
+  - Written: 26 of 44 `html/*` and 35 of 50 `css/*` lessons, checked live.
+  - Still untranslated: about 21K characters of HTML and about 40K of CSS. Finish later with new
+    keys: `node scripts/translate-sarvam.mjs html --max=25000 --write`, then the same for css
+    with `--max=45000`.
+  - Rollbacks (these hold the original Claude Bengali for every lesson, the skipped ones
+    included):
+    - `scripts/reports/sarvam-html-ROLLBACK-2026-12-02T08-19-46-110Z.json`
+    - `scripts/reports/sarvam-css-ROLLBACK-2026-12-02T08-20-21-572Z.json`
+
+    Later `--write` runs make new rollback files that hold Sarvam text, so keep these two.
+  - Quality:
+    - Sarvam translated CSS "property" as সম্পত্তি (wealth). A per-category GLOSSARY in the
+      script now rewrites it to প্রপার্টি, for html and css only.
+    - About 330 sentences with inline `<code>` were translated text node by text node. They keep
+      English word order ("ব্যবহার করুন <code>padding</code> এবং ..."), so they are readable but
+      awkward.
+    - `tryit` and `loop` blocks are copied from English unchanged (code and images).
+
+---
+
 ## 2026-11-27 — dead-code cleanup (local only, not committed or pushed)
 
 - **Impeccable direction contract** removed from `app/layout.tsx`. It was a ~1 KB HTML comment
