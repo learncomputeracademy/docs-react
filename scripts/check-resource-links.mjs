@@ -81,10 +81,18 @@ async function runPool(items, worker, concurrency) {
 }
 
 async function main() {
-  const { data: resources, error } = await supabase
-    .from('resources')
-    .select('id, url, link_status, link_fail_count')
-  if (error) throw error
+  // Paged: PostgREST caps a response at 1,000 rows (~3,000 resources since 2026-12-05).
+  const resources = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('resources')
+      .select('id, url, link_status, link_fail_count')
+      .order('id')
+      .range(from, from + 999)
+    if (error) throw error
+    resources.push(...data)
+    if (data.length < 1000) break
+  }
 
   const today = new Date().getUTCDate() % BUCKET_COUNT
   const due = resources.filter((r) => r.link_status !== 'ok' || bucketOf(r.id) === today)
