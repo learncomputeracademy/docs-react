@@ -470,7 +470,7 @@ export function ResourceDirectory({ page, activeSlug }: { page: DirectoryPage; a
     <SidebarProvider>
       <DirectorySidebar categories={categories} counts={counts} active={activeSlug} view={view} setView={setView}
         savedCount={fav.ids.size} featuredCount={featured.length} newCount={fresh.length} total={total} />
-      <SidebarInset className="flex-row">
+      <SidebarInset className="min-w-0 flex-row">
         {/* Middle: tool list */}
         <div className={cn('sticky top-14 flex w-full shrink-0 flex-col border-r lg:w-80 xl:w-96', PANE_H)}>
           <div className="border-b px-3 pb-3 pt-4">
