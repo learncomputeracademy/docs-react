@@ -4,14 +4,16 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Command, defaultFilter } from 'cmdk'
-import { Search, FileText, Wrench, Loader2 } from 'lucide-react'
-import { searchIndexAction, categoriesAction } from '@/lib/actions'
+import { Search, FileText, Wrench, Loader2, ExternalLink } from 'lucide-react'
+import { searchIndexAction, categoriesAction, resourcesSearchAction } from '@/lib/actions'
 import { localizedTools } from '@/lib/tools-index'
 import { localeFromPathname, localizedPath, t } from '@/lib/i18n'
 import { CATEGORY_ICONS } from '@/lib/category-icons'
 import { startRouteProgress } from '@/components/magic/route-progress'
 
-type SearchItem = { path: string; title: string; description: string | null; kind: 'doc' | 'tool' }
+type SearchItem = { path: string; title: string; description: string | null; kind: 'doc' | 'tool' | 'resource' }
+// Equal scores: lessons first, then interactive tools, then outside resources.
+const KIND_RANK = { doc: 0, tool: 1, resource: 2 } as const
 type CategoryItem = { slug: string; title: string; firstPath: string; count: number }
 
 // command-score (cmdk's default filter) weighs a contiguous match near the
@@ -56,16 +58,18 @@ export function CommandMenu() {
     loadedLocale.current = locale
     setIndex(null)
     categoriesAction(locale).then(setCategories)
-    searchIndexAction(locale).then((docs) => {
+    Promise.all([searchIndexAction(locale), resourcesSearchAction().catch(() => [])]).then(([docs, resources]) => {
       const tools = localizedTools(locale).map((t) => ({ ...t, kind: 'tool' as const }))
       const withKind = docs.map((d) => ({ ...d, kind: 'doc' as const }))
-      setIndex([...tools, ...withKind])
+      const external = resources.map((r) => ({ ...r, kind: 'resource' as const }))
+      setIndex([...tools, ...withKind, ...external])
     })
   }, [open, locale])
 
-  function select(path: string) {
+  function select(path: string, kind?: SearchItem['kind']) {
     setOpen(false)
     setQuery('')
+    if (kind === 'resource') { window.open(path, '_blank', 'noopener,noreferrer'); return }
     startRouteProgress()
     router.push(localizedPath(`/${path}`, locale))
   }
@@ -85,7 +89,7 @@ export function CommandMenu() {
     return index
       .map((item) => ({ item, score: defaultFilter(itemValue(item), query, []) }))
       .filter(({ score }) => score > 0)
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => b.score - a.score || KIND_RANK[a.item.kind] - KIND_RANK[b.item.kind])
       .map(({ item }) => item)
   }, [index, query, showResults])
 
@@ -117,7 +121,7 @@ export function CommandMenu() {
                   autoFocus
                   value={query}
                   onValueChange={setQuery}
-                  placeholder="Search lessons..."
+                  placeholder="Search lessons, tools and resources..."
                   className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 />
               </div>
@@ -147,16 +151,18 @@ export function CommandMenu() {
                 )}
                 {showResults && index !== null && (
                   <>
-                    <Command.Empty className="py-8 text-center text-sm text-muted-foreground">No lessons found.</Command.Empty>
+                    <Command.Empty className="py-8 text-center text-sm text-muted-foreground">Nothing found.</Command.Empty>
                     {results.map((item) => (
                       <Command.Item
-                        key={item.path}
+                        key={`${item.kind}:${item.path}`}
                         value={itemValue(item)}
-                        onSelect={() => select(item.path)}
+                        onSelect={() => select(item.path, item.kind)}
                         className="flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 text-sm data-[selected=true]:bg-accent"
                       >
                         {item.kind === 'tool' ? (
                           <Wrench className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                        ) : item.kind === 'resource' ? (
+                          <ExternalLink className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         ) : (
                           <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         )}
