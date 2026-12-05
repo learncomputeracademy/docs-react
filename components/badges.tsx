@@ -220,9 +220,19 @@ export function ProgressOverview({ subjects, locale }: { subjects: Subject[]; lo
         </section>
       )}
 
-      <TypingProgress locale={locale} />
+      <TypingProgress locale={locale} compact />
 
       <SyncNote signedIn={signedIn} bn={bn} />
+    </div>
+  )
+}
+
+export function ProgressTyping({ locale }: { locale: Locale }) {
+  const signedIn = useAccount().status === 'signed-in'
+  return (
+    <div className="space-y-12">
+      <TypingProgress locale={locale} />
+      <SyncNote signedIn={signedIn} bn={locale === 'bn'} />
     </div>
   )
 }

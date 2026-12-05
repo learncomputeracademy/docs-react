@@ -73,6 +73,7 @@ export const TYPING_TEST_STRINGS = {
     accentTheme: 'Accent Color',
 
     shareResult: 'Share Result',
+    allStats: 'All my typing stats',
     downloadImage: 'Download Image',
 
     lessons: 'Structured Lessons',
@@ -161,6 +162,7 @@ export const TYPING_TEST_STRINGS = {
     accentTheme: 'Accent Color',
 
     shareResult: 'Result Share করুন',
+    allStats: 'আমার টাইপিংয়ের সব হিসাব',
     downloadImage: 'Image Download করুন',
 
     lessons: 'Structured Lessons',

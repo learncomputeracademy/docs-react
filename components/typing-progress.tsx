@@ -87,6 +87,9 @@ const T = {
     weak: 'Keys you miss most',
     empty: 'No typing tests yet. Your speed, accuracy and a calendar of your practice will show up here.',
     start: 'Take a typing test',
+    seeAll: 'See all typing stats',
+    bestWpm: 'Best WPM',
+    avgAcc: 'Average accuracy',
     openLessons: 'Open typing lessons',
     restarts: (n: number) => `${n} restart${n === 1 ? '' : 's'} per completed test`,
     gain: (v: string) => `Change over your tests so far: ${v} WPM`,
@@ -129,6 +132,9 @@ const T = {
     weak: 'যে কী-গুলো বেশি ভুল হয়',
     empty: 'এখনও কোনো টাইপিং টেস্ট দেননি। আপনার গতি, নির্ভুলতা আর অনুশীলনের ক্যালেন্ডার এখানে দেখা যাবে।',
     start: 'টাইপিং টেস্ট দিন',
+    seeAll: 'টাইপিংয়ের সব হিসাব দেখুন',
+    bestWpm: 'সেরা WPM',
+    avgAcc: 'গড় নির্ভুলতা',
     openLessons: 'টাইপিং পাঠ খুলুন',
     restarts: (n: number) => `প্রতি শেষ করা টেস্টে ${n} বার নতুন করে শুরু`,
     gain: (v: string) => `এখন পর্যন্ত টেস্টে পরিবর্তন: ${v} WPM`,
@@ -146,7 +152,9 @@ const fmtHms = (secs: number) => {
   return [h, m, s].map((x) => String(x).padStart(2, '0')).join(':')
 }
 
-export function TypingProgress({ locale }: { locale: Locale }) {
+// compact: the small card on the Overview tab (nothing when there is no typing
+// data yet); the full stats live on /progress/typing.
+export function TypingProgress({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const raw = useSyncExternalStore(subscribe, readRaw, () => '')
   const s = T[locale]
   const prefix = locale === 'bn' ? '/bn' : ''
@@ -220,6 +228,7 @@ export function TypingProgress({ locale }: { locale: Locale }) {
   )
 
   if (data.history.length === 0 && data.lessonsDone === 0) {
+    if (compact) return null
     return (
       <section>
         {heading}
@@ -228,6 +237,26 @@ export function TypingProgress({ locale }: { locale: Locale }) {
           <Link href={`${prefix}/typing-test`} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">
             {s.start}
           </Link>
+        </div>
+      </section>
+    )
+  }
+
+  if (compact) {
+    const best = data.stats.wpm.high
+    const acc = data.stats.acc.avg
+    return (
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          {heading}
+          <Link href={`${prefix}/progress/typing`} className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+            {s.seeAll} →
+          </Link>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3 rounded-2xl border bg-card p-5">
+          <Big label={s.bestWpm} value={best == null ? '–' : String(Math.round(best))} />
+          <Big label={s.completed} value={String(data.completed)} />
+          <Big label={s.avgAcc} value={acc == null ? '–' : `${Math.round(acc)}%`} />
         </div>
       </section>
     )

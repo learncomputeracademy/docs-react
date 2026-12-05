@@ -13,7 +13,8 @@ for picking up work weeks later.
 
 - Resources: added 72 of the owner's 89 sites (`scripts/add-resources-2026-12-05.mjs`), hid 437 dead imported links (`scripts/hide-dead-imports-2026-12-05.mjs`, report `scripts/reports/dead-imports-2026-12-05.csv`; hidden, not deleted), fixed a page-wide horizontal scroll bar caused by long descriptions. Pushed (0efd10d..aa6a019), live revalidated, 2,845 tools live.
 - "My learning" (local, committed, not pushed): one tab bar (`components/learning-nav.tsx`) on Overview `/progress`, Subjects `/progress/subjects` (lessons ticked off + best quiz score), Badges `/progress/badges`, Saved tools (`/resources#saved`) and Account `/account`. Account dropped its duplicated numbers and got a Saved tools card. `proxy.ts` lets only `/progress/subjects` and `/progress/badges` through (`/progress/nope` still 404). Checked in the browser, EN and BN.
-- Not done: an avatar dropdown menu in the header (the tab bar covers the link between the pages). Idea parked, not approved: "Open in Playground" buttons to code.learncomputer.in (see memory note).
+- Then (pushed): the header avatar opens a My learning menu, and typing stats moved to their own tab `/progress/typing` (Overview keeps a small card: best WPM, tests, average accuracy; the typing test result screen links to it).
+- Earlier note, now done: an avatar dropdown menu in the header (the tab bar covers the link between the pages). Idea parked, not approved: "Open in Playground" buttons to code.learncomputer.in (see memory note).
 
 ## 2026-12-05 — Resources directory rebuild (local only, not committed or pushed)
 

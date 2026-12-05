@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { BookOpen, Heart, LayoutDashboard, Trophy, UserRound } from 'lucide-react'
+import { BookOpen, Heart, Keyboard, LayoutDashboard, Trophy, UserRound } from 'lucide-react'
 import Link from '@/components/hover-link'
 import { cn } from '@/lib/utils'
 import type { Locale } from '@/lib/types'
@@ -17,6 +17,7 @@ export function LearningNav({ locale }: { locale: Locale }) {
     { href: `${p}/progress`, label: bn ? 'সারসংক্ষেপ' : 'Overview', icon: LayoutDashboard },
     { href: `${p}/progress/subjects`, label: bn ? 'বিষয়' : 'Subjects', icon: BookOpen },
     { href: `${p}/progress/badges`, label: bn ? 'ব্যাজ' : 'Badges', icon: Trophy },
+    { href: `${p}/progress/typing`, label: bn ? 'টাইপিং' : 'Typing', icon: Keyboard },
     { href: '/resources#saved', label: bn ? 'সেভ করা টুল' : 'Saved tools', icon: Heart },
     { href: `${p}/account`, label: bn ? 'অ্যাকাউন্ট' : 'Account', icon: UserRound },
   ]

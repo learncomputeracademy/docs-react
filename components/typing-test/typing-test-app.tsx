@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { RotateCcw, Volume2, VolumeX, Trash2, Download, GraduationCap } from 'lucide-react'
+import { RotateCcw, Volume2, VolumeX, Trash2, Download, GraduationCap, BarChart3 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section, SegmentedControl, Slider } from '@/components/tools/tool-controls'
 import { WpmGraph } from '@/components/typing-test/wpm-graph'
@@ -617,6 +617,9 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
               onClick={() => downloadResultImage({ wpm: result.wpm, accuracy: result.accuracy, rawWpm: result.rawWpm, consistency: result.consistency, mode: config.mode, label: labelFor(config) })}
             >
               <Download className="size-3.5" /> {s.shareResult}
+            </Button>
+            <Button variant="ghost" asChild>
+              <Link href={locale === 'bn' ? '/bn/progress/typing' : '/progress/typing'}><BarChart3 className="size-3.5" /> {s.allStats}</Link>
             </Button>
           </div>
         </div>
