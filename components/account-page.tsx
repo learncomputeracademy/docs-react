@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Download, Trash2, ShieldCheck, LogOut, Cloud, UserX } from 'lucide-react'
+import { Download, Trash2, ShieldCheck, LogOut, Cloud, UserX, Heart } from 'lucide-react'
 import { openSignIn, useAccount } from '@/lib/account-state'
 import Link from '@/components/hover-link'
 import { Button } from '@/components/ui/button'
@@ -53,6 +53,10 @@ const T = {
     privacyBody: 'What this site collects, why, and your rights.',
     privacyLink: 'Read the privacy policy',
     progressLink: 'See my progress',
+    savedTitle: 'Saved tools',
+    savedBody: 'The tools you marked with a heart on the Free Tools page.',
+    savedBodySignedOut: 'Sign in, then tap the heart on any tool in Free Tools to keep it here.',
+    savedLink: 'Open my saved tools',
     introSignedIn: 'Your progress is saved to your account and kept in step on every device you sign in on.',
     signInTitle: 'Save your progress across devices',
     signInBody: 'Sign in to keep your lessons, quiz scores, streak and badges on your phone, laptop and any other device. What you have done in this browser is added to your account, not lost. Free, and optional.',
@@ -94,6 +98,10 @@ const T = {
     privacyBody: 'এই সাইট কী তথ্য সংগ্রহ করে, কেন করে, আর আপনার অধিকার কী।',
     privacyLink: 'গোপনীয়তা নীতি পড়ুন',
     progressLink: 'আমার অগ্রগতি দেখুন',
+    savedTitle: 'সেভ করা টুল',
+    savedBody: 'ফ্রি টুলস পাতায় যেসব টুলে আপনি হার্ট দিয়েছেন।',
+    savedBodySignedOut: 'সাইন ইন করুন, তারপর ফ্রি টুলস পাতায় যেকোনো টুলের হার্টে চাপ দিলে তা এখানে থাকবে।',
+    savedLink: 'আমার সেভ করা টুল খুলুন',
     introSignedIn: 'আপনার অগ্রগতি অ্যাকাউন্টে সেভ থাকে আর যে ডিভাইসেই সাইন ইন করুন সেখানে মিলে থাকে।',
     signInTitle: 'সব ডিভাইসে অগ্রগতি সেভ রাখুন',
     signInBody: 'সাইন ইন করলে আপনার পাঠ, কুইজের স্কোর, স্ট্রিক আর ব্যাজ ফোন, ল্যাপটপ আর অন্য যেকোনো ডিভাইসে থাকবে। এই ব্রাউজারে যা করেছেন তা অ্যাকাউন্টে যোগ হবে, হারাবে না। বিনামূল্যে, আর ঐচ্ছিক।',
@@ -249,6 +257,13 @@ export function AccountPage({ locale }: { locale: Locale }) {
         ) : (
           <div className="h-36 animate-pulse rounded-xl border bg-card" aria-hidden />
         )}
+
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-semibold"><Heart className="size-4 text-rose-500" aria-hidden />{s.savedTitle}</h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">{signedIn ? s.savedBody : s.savedBodySignedOut}</p>
+          {/* /resources has no /bn version yet. */}
+          <Link href="/resources#saved" className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">{s.savedLink}</Link>
+        </section>
 
         <section className="rounded-xl border bg-card p-5">
           <h2 className="flex items-center gap-2 font-semibold"><Download className="size-4 text-primary" aria-hidden />{s.downloadTitle}</h2>
