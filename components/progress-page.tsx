@@ -1,24 +1,38 @@
 import { getSidebarTree } from '@/lib/content'
-import Link from '@/components/hover-link'
-import { ProgressOverview } from '@/components/badges'
+import { ProgressBadges, ProgressOverview, ProgressSubjects } from '@/components/badges'
+import { LearningNav } from '@/components/learning-nav'
 import type { Locale } from '@/lib/types'
 
-// Shell for /progress and /bn/progress. The numbers and badges come from the
-// visitor's own browser (client component); only the subject list is server data.
-export async function ProgressPage({ locale }: { locale: Locale }) {
+export type ProgressView = 'overview' | 'subjects' | 'badges'
+
+const TITLE: Record<ProgressView, { en: string; bn: string }> = {
+  overview: { en: 'My progress', bn: 'আমার অগ্রগতি' },
+  subjects: { en: 'My subjects', bn: 'আমার বিষয়' },
+  badges: { en: 'My badges', bn: 'আমার ব্যাজ' },
+}
+
+export const progressTitle = (view: ProgressView, locale: Locale) => TITLE[view][locale]
+
+// Shell for /progress, /progress/subjects and /progress/badges (and /bn/…).
+// The numbers and badges come from the visitor's own browser (client
+// components); only the subject and lesson list is server data.
+export async function ProgressPage({ locale, view = 'overview' }: { locale: Locale; view?: ProgressView }) {
   const categories = await getSidebarTree(locale)
-  const subjects = categories.map((c) => ({ slug: c.slug, title: c.title, paths: c.docs.map((d) => d.path) }))
+  const subjects = categories.map((c) => ({
+    slug: c.slug,
+    title: c.title,
+    paths: c.docs.map((d) => d.path),
+    docs: view === 'subjects' ? c.docs.map((d) => ({ path: d.path, title: d.title })) : [],
+  }))
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">{locale === 'bn' ? 'আমার অগ্রগতি' : 'My progress'}</h1>
+      <LearningNav locale={locale} />
+      <h1 className="text-3xl font-bold tracking-tight">{progressTitle(view, locale)}</h1>
       <div className="mt-8">
-        <ProgressOverview subjects={subjects} locale={locale} />
+        {view === 'overview' && <ProgressOverview subjects={subjects} locale={locale} />}
+        {view === 'subjects' && <ProgressSubjects subjects={subjects} locale={locale} />}
+        {view === 'badges' && <ProgressBadges subjects={subjects} locale={locale} />}
       </div>
-      <p className="mt-10 text-sm text-muted-foreground">
-        <Link href={`${locale === 'bn' ? '/bn' : ''}/account`} className="underline-offset-4 hover:text-foreground hover:underline">
-          {locale === 'bn' ? 'আপনার তথ্য ডাউনলোড বা মুছে ফেলুন' : 'Download or clear your data'}
-        </Link>
-      </p>
     </main>
   )
 }

@@ -5,7 +5,8 @@ import { Download, Trash2, ShieldCheck, LogOut, Cloud, UserX, Heart } from 'luci
 import { openSignIn, useAccount } from '@/lib/account-state'
 import Link from '@/components/hover-link'
 import { Button } from '@/components/ui/button'
-import { LEARNING_KEYS, clearLearningData, useCompleted, useXp, useStreak } from '@/lib/progress'
+import { LEARNING_KEYS, clearLearningData } from '@/lib/progress'
+import { LearningNav } from '@/components/learning-nav'
 
 const loadAccount = () => import('@/lib/account')
 import type { Locale } from '@/lib/types'
@@ -35,7 +36,6 @@ const T = {
   en: {
     title: 'My account',
     intro: 'You are not signed in. Your progress is stored only in this browser, on this device, and nothing is sent to us.',
-    summary: (lessons: number, xp: number, streak: number) => `${lessons} lessons done · ${xp} XP · ${streak}-day streak`,
     downloadTitle: 'Download my data',
     downloadBody: 'Save a copy of your progress, quiz scores, streak, badges and tool data as a file. Keep it as a backup.',
     downloadBtn: 'Download (.json)',
@@ -52,7 +52,6 @@ const T = {
     privacyTitle: 'Privacy',
     privacyBody: 'What this site collects, why, and your rights.',
     privacyLink: 'Read the privacy policy',
-    progressLink: 'See my progress',
     savedTitle: 'Saved tools',
     savedBody: 'The tools you marked with a heart on the Free Tools page.',
     savedBodySignedOut: 'Sign in, then tap the heart on any tool in Free Tools to keep it here.',
@@ -80,7 +79,6 @@ const T = {
   bn: {
     title: 'আমার অ্যাকাউন্ট',
     intro: 'আপনি সাইন ইন করেননি। আপনার অগ্রগতি শুধু এই ডিভাইসের এই ব্রাউজারে রাখা আছে, আমাদের কাছে কিছু পাঠানো হয় না।',
-    summary: (lessons: number, xp: number, streak: number) => `${lessons}টি পাঠ শেষ · ${xp} XP · ${streak} দিনের স্ট্রিক`,
     downloadTitle: 'আমার তথ্য ডাউনলোড করুন',
     downloadBody: 'আপনার অগ্রগতি, কুইজের স্কোর, স্ট্রিক, ব্যাজ আর টুলের তথ্যের একটি কপি ফাইল হিসেবে সেভ করুন। ব্যাকআপ হিসেবে রেখে দিন।',
     downloadBtn: 'ডাউনলোড (.json)',
@@ -97,7 +95,6 @@ const T = {
     privacyTitle: 'গোপনীয়তা',
     privacyBody: 'এই সাইট কী তথ্য সংগ্রহ করে, কেন করে, আর আপনার অধিকার কী।',
     privacyLink: 'গোপনীয়তা নীতি পড়ুন',
-    progressLink: 'আমার অগ্রগতি দেখুন',
     savedTitle: 'সেভ করা টুল',
     savedBody: 'ফ্রি টুলস পাতায় যেসব টুলে আপনি হার্ট দিয়েছেন।',
     savedBodySignedOut: 'সাইন ইন করুন, তারপর ফ্রি টুলস পাতায় যেকোনো টুলের হার্টে চাপ দিলে তা এখানে থাকবে।',
@@ -143,9 +140,6 @@ function readAll(keys: readonly string[]) {
 export function AccountPage({ locale }: { locale: Locale }) {
   const s = T[locale]
   const prefix = locale === 'bn' ? '/bn' : ''
-  const completed = useCompleted()
-  const xp = useXp()
-  const { count } = useStreak()
   const [withTools, setWithTools] = useState(false)
   const [cleared, setCleared] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -215,15 +209,12 @@ export function AccountPage({ locale }: { locale: Locale }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+      <LearningNav locale={locale} />
       <h1 className="text-3xl font-bold tracking-tight">{s.title}</h1>
-      <p className="mt-3 text-muted-foreground">{signedIn ? s.introSignedIn : s.intro}</p>
-      <p className="mt-2 text-sm font-medium tabular-nums">
-        {s.summary(completed.size, xp, count)} ·{' '}
-        <Link href={`${prefix}/progress`} className="text-primary underline-offset-4 hover:underline">{s.progressLink}</Link>
-      </p>
+      <p className="mt-3 max-w-3xl text-muted-foreground">{signedIn ? s.introSignedIn : s.intro}</p>
 
-      <div className="mt-8 space-y-4">
+      <div className="mt-8 max-w-3xl space-y-4">
         {deleted && <p role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm font-medium">{s.deleted}</p>}
         {error && <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm font-medium text-destructive">{error}</p>}
 
