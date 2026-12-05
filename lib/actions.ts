@@ -1,6 +1,7 @@
 'use server'
 
-import { getSearchIndex, getSidebarTree } from './content'
+import { getSearchIndex, getSidebarTree, getResources } from './content'
+import { toDirectory } from './resources-directory'
 import type { Locale } from './types'
 
 // Fetched once per locale on CommandMenu mount, not per keystroke — cmdk's
@@ -9,6 +10,22 @@ import type { Locale } from './types'
 // since it's static data with no DB involved.
 export async function searchIndexAction(locale: Locale) {
   return getSearchIndex(locale)
+}
+
+// Resources directory entries for the Ctrl+K search (only visible links;
+// getResources drops dead ones). Fetched on first open, like the doc index.
+// Descriptions are cut short: ~3,000 entries, and only the start is shown.
+export async function resourcesSearchAction() {
+  const rows = await getResources()
+  const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
+  return rows.map((r) => ({ path: r.url, title: r.name, description: r.description?.slice(0, 80) ?? host(r.url) }))
+}
+
+// Every visible tool, in card shape, for the /resources search box and the
+// Saved view. Loaded only when a visitor searches or opens Saved: the pages
+// themselves carry just the cards they show.
+export async function resourceIndexAction() {
+  return toDirectory(await getResources())
 }
 
 // Same "first lesson" linking as the homepage subject cards — category

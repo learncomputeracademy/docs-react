@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/seo'
-import { getAllCategorySlugs, getAllPublishedPaths, getTranslatedPathsForSitemap } from '@/lib/content'
+import { getAllCategorySlugs, getAllPublishedPaths, getTranslatedPathsForSitemap, getResourceCategories } from '@/lib/content'
 
 // Everything here is data-driven, not hand-maintained — a doc only shows
 // up once it's actually published (getAllPublishedPaths reads through the
@@ -9,10 +9,11 @@ import { getAllCategorySlugs, getAllPublishedPaths, getTranslatedPathsForSitemap
 // it appears here automatically the day someone publishes it (O-1), and
 // not before.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, docs, bnDocs] = await Promise.all([
+  const [categories, docs, bnDocs, resourceCategories] = await Promise.all([
     getAllCategorySlugs(),
     getAllPublishedPaths(),
     getTranslatedPathsForSitemap(),
+    getResourceCategories(),
   ])
 
   const entries: MetadataRoute.Sitemap = [
@@ -21,7 +22,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE_URL}/bn/privacy`, changeFrequency: 'yearly', priority: 0.2 },
-    { url: `${SITE_URL}/resources`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/resources`, changeFrequency: 'weekly', priority: 0.6 },
+    ...resourceCategories.map((c) => ({ url: `${SITE_URL}/resources/${c.slug}`, changeFrequency: 'weekly' as const, priority: 0.5 })),
     { url: `${SITE_URL}/tools`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/bn/tools`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/tools/box-model`, changeFrequency: 'monthly', priority: 0.7 },

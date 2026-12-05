@@ -33,7 +33,9 @@ export function SiteChrome({
     <>
       <SiteHeader navItems={navItems} logoLightUrl={logoLightUrl} logoDarkUrl={logoDarkUrl} />
       {children}
-      <SiteFooter />
+      {/* /resources is a full-screen, three-pane app (list + live preview):
+          a footer below it would make the page scroll under the panes. */}
+      {!pathname.startsWith('/resources') && <SiteFooter />}
       <AccountSync />
       <SignInHost logoLightUrl={logoLightUrl} logoDarkUrl={logoDarkUrl} />
     </>

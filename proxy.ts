@@ -105,7 +105,8 @@ async function checkDocPath(request: NextRequest, pathname: string): Promise<Nex
   // 'typing-test' isn't a real category and wasn't in this exemption list
   // (D-134's own new nested route hit the exact gotcha this comment
   // already documented for 'tools', just before a second such route existed).
-  if (segments.length === 2 && !['tools', 'typing-test'].includes(segments[0])) {
+  // 'resources' joined 2026-12-05 with /resources/<category> (migration 015).
+  if (segments.length === 2 && !['tools', 'typing-test', 'resources'].includes(segments[0])) {
     const [category, slug] = segments
     // 2026-11-12: a path already confirmed as a published lesson is
     // remembered in this server instance for 10 minutes, so repeat hits

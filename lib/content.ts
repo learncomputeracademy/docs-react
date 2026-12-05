@@ -33,12 +33,44 @@ export const getSiteSettings = cache(function getSiteSettings(key: 'home' | 'foo
 export type Resource = {
   id: string
   group_name: string
+  category_id: string | null
   name: string
   url: string
   thumbnail_url: string | null
+  favicon_url: string | null
+  embeddable?: boolean | null // migration 016; undefined until it runs
+  description: string | null
+  description_bn: string | null
+  featured: boolean
+  created_at: string
+  sort_order: number
   link_status: 'unchecked' | 'ok' | 'redirect_offsite' | 'dead'
   link_force_show: boolean
 }
+
+export type ResourceCategory = {
+  id: string
+  slug: string
+  name: string
+  name_bn: string | null
+  icon: string | null
+  sort_order: number
+}
+
+// Directory categories (migration 015), same 'resources' tag as the rows so
+// one admin revalidation refreshes both.
+export const getResourceCategories = cache(function getResourceCategories(): Promise<ResourceCategory[]> {
+  return unstable_cache(
+    async () => {
+      const supabase = createPublicClient()
+      const { data, error } = await supabase.from('resource_categories').select('id, slug, name, name_bn, icon, sort_order').order('sort_order')
+      if (error) throw error
+      return (data ?? []) as ResourceCategory[]
+    },
+    ['resource-categories'],
+    { tags: ['resources'] }
+  )()
+})
 
 // Real bug fixed here: this was a plain Supabase fetch with no
 // unstable_cache wrapper, but lib/admin/resources.ts's create/update/
@@ -70,9 +102,15 @@ export const getResources = cache(function getResources(): Promise<Resource[]> {
   return unstable_cache(
     async () => {
       const supabase = createPublicClient()
-      const { data, error } = await supabase.from('resources').select('*').order('group_name').order('sort_order')
-      if (error) throw error
-      const rows = (data ?? []) as Resource[]
+      // Paged: PostgREST returns at most 1,000 rows per request, and the
+      // directory holds ~3,000 since the thestocks.im import (2026-12-05).
+      const rows: Resource[] = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('resources').select('*').order('group_name').order('sort_order').order('id').range(from, from + 999)
+        if (error) throw error
+        rows.push(...((data ?? []) as Resource[]))
+        if (!data || data.length < 1000) break
+      }
       return rows.filter((r) => {
         const status = r.link_status ?? 'unchecked'
         return (r.link_force_show ?? false) || status === 'ok' || status === 'unchecked'
