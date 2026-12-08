@@ -16,7 +16,7 @@ const SOCIAL = [
   { label: 'Instagram', href: 'https://www.instagram.com/learncomputeracademy/', icon: IconInstagram },
   { label: 'X', href: 'https://x.com/welearncomputer', icon: IconX },
   // Pre-filled text = the WhatsApp bot's "enquiry" sentence (2026-12-03).
-  { label: 'WhatsApp', href: 'https://wa.me/918918560266?text=Hi%2C%20I%20want%20to%20know%20more%20about%20your%20courses.', icon: IconWhatsapp },
+  { label: 'WhatsApp', href: 'https://wa.me/918918560266?text=Hi%2C%20I%20came%20from%20your%20free%20lessons%20site%20and%20want%20to%20know%20more%20about%20your%20courses.', icon: IconWhatsapp },
 ]
 
 const LINKS = {
