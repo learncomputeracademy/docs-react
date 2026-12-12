@@ -18,6 +18,21 @@ import { cn } from '@/lib/utils'
 // live preview of the selected site in a browser-like frame. Below lg the
 // preview pane is dropped: rows show descriptions and open the site directly.
 
+// Outbound clicks carry our UTM tags so tool owners see docs.learncomputer.in
+// in their analytics. Existing utm_* params on a stored URL are left alone.
+function withUtm(url: string): string {
+  try {
+    const u = new URL(url)
+    if (u.searchParams.has('utm_source')) return url
+    u.searchParams.set('utm_source', 'docs.learncomputer.in')
+    u.searchParams.set('utm_medium', 'referral')
+    u.searchParams.set('utm_campaign', 'resources')
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 type View = 'all' | 'saved' | 'featured' | 'new'
 
 const EMPTY: Set<string> = new Set()
@@ -109,7 +124,7 @@ function ToolRow({ r, active, saved, desktop, onSelect, onToggleSave }: {
   return (
     <li className="group relative">
       <a
-        href={r.url}
+        href={withUtm(r.url)}
         target="_blank"
         rel="noopener noreferrer"
         title={r.description ? `${r.name}\n${r.description}` : r.name}
@@ -222,7 +237,7 @@ function PreviewPane({ r, fav, categoryName }: { r: DirectoryResource | null; fa
         <button type="button" onClick={() => fav.toggle(r.id)} aria-pressed={saved} className={cn(btn, saved && 'text-rose-500 hover:text-rose-500')}>
           <Heart className={cn('size-4', saved && 'fill-current')} /> {saved ? 'Saved' : 'Save'}
         </button>
-        <a href={r.url} target="_blank" rel="noopener noreferrer" className={btn} title="Open in a new tab" aria-label="Open in a new tab">
+        <a href={withUtm(r.url)} target="_blank" rel="noopener noreferrer" className={btn} title="Open in a new tab" aria-label="Open in a new tab">
           <ExternalLink className="size-4" />
         </a>
         <button type="button" onClick={share} className={btn} title="Share" aria-label="Share">
@@ -245,7 +260,7 @@ function PreviewPane({ r, fav, categoryName }: { r: DirectoryResource | null; fa
               <h3 className="mt-4 text-xl font-semibold">{r.name}</h3>
               <p className="text-sm text-muted-foreground">{domain(r.url)}</p>
               {r.description && <p className="mt-3 text-muted-foreground">{r.description}</p>}
-              <a href={r.url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+              <a href={withUtm(r.url)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
                 Open website <ExternalLink className="size-4" />
               </a>
               {r.embeddable === false
@@ -277,7 +292,7 @@ function PreviewPane({ r, fav, categoryName }: { r: DirectoryResource | null; fa
                   <Loader2 className="mx-auto size-6 animate-spin" />
                   <p className="mt-2">Loading {domain(r.url)}…</p>
                   {slowUrl === r.url && (
-                    <a href={r.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline">
+                    <a href={withUtm(r.url)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline">
                       Taking a while? Open it in a new tab <ExternalLink className="size-3.5" />
                     </a>
                   )}
