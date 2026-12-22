@@ -41,6 +41,7 @@
   --animate-drawer-in-right:      drawer-in-right 0.2s ease-out;
   --animate-sheet-in-up:          sheet-in-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in:              fade-in 0.15s ease-out;
+  --animate-zoom-hint:            zoom-hint 4s ease-in-out forwards;
   --animate-dropdown-in:          dropdown-in 0.15s ease-out;
   --animate-hero-in:              hero-in 0.5s ease-out;
 }
@@ -64,6 +65,10 @@
 @keyframes sheet-in-up {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
+}
+@keyframes zoom-hint {
+  0%, 80% { opacity: 1; }
+  100%    { opacity: 0; }
 }
 @keyframes fade-in {
   from { opacity: 0; }

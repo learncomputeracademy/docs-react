@@ -9,6 +9,13 @@ for picking up work weeks later.
 
 ---
 
+## 2026-12-22 — Click-to-zoom on lesson images
+
+- Every lesson image at least 200 px wide opens a full-screen viewer on click (EN and BN): pinch, scroll, double-click/tap or the +/- buttons to zoom (up to 600%), drag to move, `0` or the reset button to reset. Esc, the X or a click outside the picture closes it.
+- `components/blocks/image-viewer.tsx`, opened by `components/blocks/lesson-image.tsx`. Uses `react-zoom-pan-pinch` 4.4.0 (new dependency), downloaded only on the first click, inside a native `<dialog>`.
+- Gotcha: the library sets `pointer-events: none` on images, so a click on the picture looked like a click outside it and closed the viewer. The viewer's `<img>` turns it back on inline.
+- Checked in desktop Chrome and a 390 px frame; pinch was tested with simulated touch events, not on a real phone.
+
 ## 2026-12-05 (later) — resources follow-ups and the "My learning" area
 
 - Resources: added 72 of the owner's 89 sites (`scripts/add-resources-2026-12-05.mjs`), hid 437 dead imported links (`scripts/hide-dead-imports-2026-12-05.mjs`, report `scripts/reports/dead-imports-2026-12-05.csv`; hidden, not deleted), fixed a page-wide horizontal scroll bar caused by long descriptions. Pushed (0efd10d..aa6a019), live revalidated, 2,845 tools live.
