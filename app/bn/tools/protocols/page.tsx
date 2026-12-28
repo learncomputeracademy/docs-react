@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { ProtocolsDemo } from '@/components/tools/protocols-demo'
+import { NetworkLab } from '@/components/tools/network-lab'
 import { buildAlternates } from '@/lib/seo'
 
 export const metadata: Metadata = {
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 }
 
 export default function ProtocolsPageBn() {
-  return <ProtocolsDemo locale="bn" />
+  return <NetworkLab locale="bn" />
 }

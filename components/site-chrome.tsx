@@ -1,11 +1,16 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { SiteHeader } from './site-header'
 import { SiteFooter } from './site-footer'
 import { AccountSync } from './account-sync'
 import { SignInHost } from './sign-in-host'
 import type { NavNode } from '@/lib/content'
+
+const DesignDock = process.env.NODE_ENV === 'development'
+  ? dynamic(() => import('./preview/dock'), { ssr: false })
+  : null
 
 // The admin panel is a separate application surface with its own sidebar
 // chrome (AdminChrome) — the public marketing header/footer (home logo,
@@ -33,6 +38,7 @@ export function SiteChrome({
     <>
       <SiteHeader navItems={navItems} logoLightUrl={logoLightUrl} logoDarkUrl={logoDarkUrl} />
       {children}
+      {DesignDock && /^\/(bn\/)?preview\/(?:v[234]|m[1-4]{4})$/.test(pathname) && <DesignDock key={pathname} />}
       {/* /resources is a full-screen, three-pane app (list + live preview):
           a footer below it would make the page scroll under the panes. */}
       {!pathname.startsWith('/resources') && <SiteFooter />}

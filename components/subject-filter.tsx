@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 
 // Homepage subject search. The cards stay server-rendered (all of them in the
@@ -9,6 +9,18 @@ import { Search } from 'lucide-react'
 // so "js" finds JavaScript and "ui" finds UI/UX.
 export function SubjectFilter({ placeholder, emptyText }: { placeholder: string; emptyText: string }) {
   const [empty, setEmpty] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    function resetForPath(event: MouseEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('.path-key, .path-key-design')) return
+      if (!input.current?.value) return
+      input.current.value = ''
+      filter('')
+    }
+    document.addEventListener('click', resetForPath)
+    return () => document.removeEventListener('click', resetForPath)
+  }, [])
 
   function filter(value: string) {
     const q = value.trim().toLowerCase()
@@ -35,6 +47,7 @@ export function SubjectFilter({ placeholder, emptyText }: { placeholder: string;
         <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input
           type="search"
+          ref={input}
           onChange={(e) => filter(e.target.value)}
           placeholder={placeholder}
           className="h-11 w-full rounded-full border bg-card pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/60 focus:ring-2 focus:ring-primary/20"

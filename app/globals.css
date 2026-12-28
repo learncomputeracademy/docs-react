@@ -426,5 +426,5 @@ html {
    are dim and tinted with the accent, typed letters are bright with a hint
    of it, so the typed part clearly stands out. Custom colours in the
    test's settings still override these. */
-.tt-pending { color: color-mix(in oklab, var(--primary) 40%, var(--muted-foreground)); opacity: 0.75; }
-.tt-typed   { color: color-mix(in oklab, var(--primary) 18%, var(--foreground)); }
+.tt-pending { color: var(--pending-ink, var(--muted-foreground)); }
+.tt-typed   { color: var(--typed-ink, var(--foreground)); }

@@ -1,5 +1,6 @@
+import { EditorStage } from './workshop'
 import Link from '@/components/hover-link'
-import { Compass, Database, Globe, Layers, Palette, Rocket, Zap } from 'lucide-react'
+import { Compass, Database, Globe, Layers, Palette, Rocket, Zap, ArrowUpRight } from 'lucide-react'
 import { getSidebarTree, getSiteSettings } from '@/lib/content'
 import SpecularButton from '@/components/magic/specular-button'
 import { CATEGORY_ICONS } from '@/lib/category-icons'
@@ -7,11 +8,8 @@ import { t } from '@/lib/i18n'
 import type { Locale } from '@/lib/types'
 import { HeroReveal } from '@/components/magic/hero-reveal'
 import { AnimatedCode } from '@/components/magic/animated-code'
-import { MagicCard } from '@/components/magic/magic-card'
-import { ProximityGrid } from '@/components/magic/proximity-grid'
-import { HeroWaves } from '@/components/magic/hero-waves'
 import { SUBJECT_GROUPS } from '@/lib/subject-groups'
-import { RocketBand } from '@/components/magic/rocket-band'
+import { CodeXml, CornerDownLeft } from 'lucide-react'
 import { ContinueButton, ProgressLine, CategoryProgress } from '@/components/continue-learning'
 import { SubjectFilter } from '@/components/subject-filter'
 import { LearningPath } from '@/components/learning-path'
@@ -47,7 +45,8 @@ type HomeOverrides = Partial<{
   aboutBandBody: string
 }>
 
-export async function HomeContent({ locale }: { locale: Locale }) {
+export async function HomeContent({ locale, part }: { locale: Locale; part?: number }) {
+  const Page = part ? "div" : "main"
   const [categories, settings, codeTokens] = await Promise.all([
     getSidebarTree(locale),
     getSiteSettings('home'),
@@ -74,13 +73,8 @@ export async function HomeContent({ locale }: { locale: Locale }) {
   const ungrouped = categories.filter(c => !grouped.has(c.slug) && c.docs.length > 0)
 
   return (
-    <main className="flex-1">
-      {/* Hero — React Bits-style GradientWaves cycling through color
-          presets (Dusk first; no orange preset, it clashed with the accent), user-requested 2026-11-19 after
-          reviewing reactbits.dev; replaced DotGridBackground. Loads only
-          after first interaction or 4s past load — see hero-waves.tsx. */}
-      <section className="relative overflow-hidden border-b lg:flex lg:min-h-[78svh] lg:items-center">
-        <HeroWaves className="absolute inset-0" />
+    <Page className="flex-1">
+      {(!part || part === 1) && <section className="orbit-hero relative overflow-hidden border-b lg:flex lg:min-h-[78svh] lg:items-center">
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
           <HeroReveal>
             <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
@@ -107,37 +101,28 @@ export async function HomeContent({ locale }: { locale: Locale }) {
           {/* Was `hidden lg:block` — mobile visitors never saw the one
               element that demonstrates the product (design critique
               2026-08-06, Casey persona). Visible at every width now. */}
-          <div>
-            <AnimatedCode tokens={codeTokens} />
-          </div>
+          <EditorStage>
+            <AnimatedCode tokens={codeTokens} bn={locale === 'bn'} />
+          </EditorStage>
         </div>
-      </section>
+      </section>}
 
-      {/* Learning path + feature cards (2026-11-23), replacing the
-          TiltCard + ElectricBorder pair. See learning-path.tsx. */}
-      <LearningPath locale={locale} titles={new Map(categories.filter((c) => c.docs.length > 0).map((c) => [c.slug, c.title]))} />
+      {(!part || part === 2) && <LearningPath locale={locale} titles={new Map(categories.filter((c) => c.docs.length > 0).map((c) => [c.slug, c.title]))} />}
 
-      {/* Subjects — grouped card grid, matching the card language every
-          category page already uses (MagicCard glow + hover-lift), not the
-          bordered-panel/hairline-list scaffold this section used to have.
-          That mismatch — home read as a doc-index widget, category pages
-          read as a modern card grid — was the "old school" complaint
-          (2026-08-17). Group headers stay plain text labels, not another
-          boxed header bar. */}
-      <section id="subjects" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
+      {(!part || part === 3) && <section id="subjects" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold tracking-wider text-primary uppercase">
+            <span className="home-index">
               {s.subjectsEyebrow}
             </span>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-              {s.subjectsTitleA} <span className="text-primary">{s.subjectsTitleB}</span>
+            <h2 className="home-heading">
+              {s.subjectsTitleA}
             </h2>
           </div>
           <SubjectFilter placeholder={s.searchSubjects(categories.filter((c) => c.docs.length > 0).length)} emptyText={s.noSubjectMatch} />
         </div>
 
-        <div className="mt-10 space-y-10">
+        <div className="mt-10 subject-list">
           {SUBJECT_GROUPS.map((group) => {
             const items = group.slugs.map(slug => byslug.get(slug)).filter((c): c is NonNullable<typeof c> => !!c && c.docs.length > 0)
             if (items.length === 0) return null
@@ -149,13 +134,21 @@ export async function HomeContent({ locale }: { locale: Locale }) {
             <SubjectGroup groupKey="more" label={locale === 'bn' ? 'আরও' : 'More'} items={ungrouped} prefix={prefix} s={s} />
           )}
         </div>
-      </section>
+      </section>}
 
-      {/* About band */}
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <RocketBand title={aboutBandTitle} body={aboutBandBody} cta={s.aboutBandCta} />
-      </section>
-    </main>
+      {(!part || part === 4) && <section className="mx-auto max-w-6xl px-6 pb-20">
+        <div className="academy-panel">
+          <div className="relative z-10 max-w-xl">
+            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{aboutBandTitle}</h2>
+            <p className="mt-5 leading-7 text-zinc-300">{aboutBandBody}</p>
+            <a href="https://learncomputer.in" className="mt-7 inline-flex items-center gap-3 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-black hover:bg-orange-400">{s.aboutBandCta}<ArrowUpRight size={18}/></a>
+          </div>
+          <div className="academy-keys" aria-hidden="true">
+            <span><CodeXml size={46}/></span><span><CornerDownLeft size={48}/></span>
+          </div>
+        </div>
+      </section>}
+    </Page>
   )
 }
 
@@ -170,39 +163,35 @@ function SubjectGroup({ groupKey, label, items, prefix, s }: {
 }) {
   const GroupIcon = GROUP_ICONS[groupKey] ?? Layers
   return (
-    <div data-subject-group id={`group-${groupKey}`} className="scroll-mt-20">
+    <div data-subject-group id={`group-${groupKey}`} className="subject-block scroll-mt-24">
       <h3 className="flex items-center gap-2 text-lg font-semibold">
         <GroupIcon className="size-5 text-primary" aria-hidden />
         {label}
       </h3>
-      {/* Wide cards (2026-11-21 refresh): icon left, name + count right —
-          denser than the old stacked cards, and fits 2-up on a phone.
-          Icons stay monochrome orange (one accent colour, 2026-08 decision). */}
-      <ProximityGrid className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="catalogue">
         {items.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.slug]
           return (
             <div key={cat.id} data-subject={`${cat.title} ${cat.slug}`.toLowerCase()}>
-              <MagicCard className="h-full rounded-xl" glow>
                 <Link
                   href={`${prefix}/${cat.slug}`}
-                  className="group flex h-full items-center gap-3 rounded-xl bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 sm:p-4"
+                  className="subject-link group flex h-full items-center gap-3"
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary sm:size-11">
                     {Icon && <Icon className="size-5 sm:size-6" />}
                   </span>
                   <span className="min-w-0">
-                    <span className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-primary">{cat.title}</span>
+                    <span className="text-sm font-semibold leading-snug group-hover:text-primary">{cat.title}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       <CategoryProgress paths={cat.docs.map((d) => d.path)} label={cat.docs.length === 1 ? s.lesson : s.lessons} />
                     </span>
                   </span>
+                  <ArrowUpRight className="ml-auto size-4 text-muted-foreground group-hover:text-primary"/>
                 </Link>
-              </MagicCard>
             </div>
           )
         })}
-      </ProximityGrid>
+      </div>
     </div>
   )
 }

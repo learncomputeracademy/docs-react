@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { RotateCcw, Volume2, VolumeX, Trash2, Download, GraduationCap, BarChart3 } from 'lucide-react'
+import { RotateCcw, Volume2, VolumeX, Trash2, Download, GraduationCap, BarChart3, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section, SegmentedControl, Slider } from '@/components/tools/tool-controls'
 import { WpmGraph } from '@/components/typing-test/wpm-graph'
@@ -51,12 +51,33 @@ function labelFor(config: TestConfig): string {
   return config.mode
 }
 
-export function TypingTestApp({ locale }: { locale: Locale }) {
+export type StudioView = {
+  dark?: boolean
+  keyboard: (expected:string) => React.ReactNode
+  dashboard: (data:{clock:string;wpm:number;accuracy:number;best:number|null;progress:number;streak:number}) => React.ReactNode
+  drill: (letters:string[]) => void
+}
+
+// A colour saved on a different background may make the exercise illegible.
+// Keep the saved choice intact so it returns when the learner switches back.
+function readableColour(hex: string | null, dark: boolean, fallback: string) {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return fallback
+  const [r,g,b] = [1,3,5].map(i => {
+    const channel = parseInt(hex.slice(i,i+2),16) / 255
+    return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+  })
+  const luminance = .2126*r + .7152*g + .0722*b
+  // Leave room for the tinted key highlight and the different Studio themes.
+  return (dark ? luminance >= .48 : luminance <= .09) ? hex : fallback
+}
+export function TypingTestApp({ locale, studio }: { locale: Locale; studio?:StudioView }) {
   const s = tts(locale)
 
   const [config, setConfig] = useState<TestConfig>(DEFAULT_CONFIG)
   const [customText, setCustomText] = useState('')
   const [customStarted, setCustomStarted] = useState(false)
+  const [liveAccuracy, setLiveAccuracy] = useState(100)
+  const [streak,setStreak] = useState(0)
 
   // Deterministic empty default — the real word list only gets generated in
   // a client-only useEffect below. Math.random() inside a useState lazy
@@ -100,6 +121,13 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
   const [customDurationInput, setCustomDurationInput] = useState('45')
 
   const inputRef = useRef<HTMLInputElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (status !== 'finished') return
+    resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    resultsRef.current?.focus({ preventScroll: true })
+  }, [status])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restores saved state (URL/localStorage) after hydration so SSR and first client render match
@@ -141,8 +169,12 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
   // the monkeytype-style capped-height text view (below) always showing
   // the current word rather than snapping.
   useEffect(() => {
+    if(studio && !wordIndex) {
+      textContainerRef.current?.scrollTo(0,0)
+      return
+    }
     activeWordRef.current?.scrollIntoView({ block: 'center', behavior: smoothCaret ? 'smooth' : 'auto' })
-  }, [wordIndex, smoothCaret])
+  }, [wordIndex, smoothCaret, studio])
 
   const isZen = config.mode === 'zen'
   const targetIsFixed = config.mode === 'words' || config.mode === 'quote' || config.mode === 'custom' || config.mode === 'weakkeys'
@@ -228,12 +260,15 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
         return
       }
       const r = buildResultRef.current()
+      setLiveAccuracy(r.accuracy)
       setWpmHistory((prev) => [...prev, { t: Math.round(elapsed), wpm: r.wpm }])
     }, 1000)
     return () => clearInterval(id)
   }, [status, startTime, config.mode, config.duration, config.unlimited])
 
   function resetTest(newConfig: TestConfig = config) {
+    setStreak(0)
+    setLiveAccuracy(100)
     setStatus('idle')
     setStartTime(null)
     setNow(0)
@@ -266,6 +301,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if(studio && (e.ctrlKey || e.metaKey || e.altKey || (e.key==='Tab' && e.shiftKey))) return
     if (e.key === 'Tab') { e.preventDefault(); resetTest(); return }
     if (status === 'finished') return
 
@@ -309,10 +345,12 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
 
     const target = words[wordIndex] ?? ''
     const nextChar = e.key
+    if(studio) setStreak(n=>target[currentInput.length]===nextChar?n+1:0)
     if ((config.difficulty === 'expert' || config.difficulty === 'master') && currentInput.length < target.length && target[currentInput.length] !== nextChar) {
       e.preventDefault()
       setCurrentInput((v) => v + nextChar)
-      endTest(true)
+      if(studio) setTimeout(()=>endTestRef.current(true),0)
+      else endTest(true)
       return
     }
 
@@ -321,7 +359,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
     // words/quote/custom modes end once the final word is fully typed —
     // no trailing space required, matching how these tools normally end.
     if (targetIsFixed && wordIndex === words.length - 1 && currentInput.length + 1 >= target.length) {
-      setTimeout(() => endTest(), 0)
+      setTimeout(() => endTestRef.current(), 0)
     }
   }
 
@@ -340,17 +378,26 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
     setCurrentInput(e.target.value)
   }
 
-  const elapsedDisplay = Math.max(0, Math.round(config.mode === 'time' && !config.unlimited ? config.duration - now : now))
+  const elapsedDisplay = Math.max(0, config.mode === 'time' && !config.unlimited ? Math.ceil(config.duration - now) : Math.floor(now))
+  const clock = isUnlimitedTime
+    ? [Math.floor(elapsedDisplay / 60), elapsedDisplay % 60].map(n => String(n).padStart(2, '0')).join(':')
+    : elapsedDisplay + (locale === 'bn' ? ' সেকেন্ড' : 's')
 
   const showConfig = status !== 'running'
+  const best = studio ? personalBest(history,config.mode,labelFor(config)) : null
+  const pace = status==='running' && best ? Math.floor(now*best*5/60) : -1
+  let offset = 0
   const inFocus = focusMode && status === 'running'
+  const darkPanel = studio?.dark ?? isDark
+  const pendingInk = readableColour(pendingColor, darkPanel, darkPanel ? '#b7c2d2' : '#495263')
+  const typedInk = readableColour(typedColor, darkPanel, darkPanel ? '#ffffff' : '#101622')
 
   const canUseWeakKeys = hasEnoughDataForWeakKeyMode(weakKeyStats)
   const accentVars = { '--primary': ACCENT_THEMES[accent][isDark ? 'dark' : 'light'], '--primary-foreground': ACCENT_FOREGROUND[isDark ? 'dark' : 'light'] } as React.CSSProperties
 
   return (
     <div style={accentVars} className="mx-auto w-full max-w-[1800px] px-4 py-8 sm:px-8 lg:px-12">
-      {!inFocus && (
+      {!studio && !inFocus && (
         <header className="mx-auto max-w-3xl text-center">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{s.title}</h1>
           <p className="mt-3 text-muted-foreground">{s.subtitle}</p>
@@ -378,12 +425,17 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
           {!canUseWeakKeys && <span className="text-xs text-muted-foreground" title={s.weakKeysNotEnoughData}>{s.modeWeakKeys} 🔒</span>}
 
           {config.mode === 'time' && (
-            <div className="flex items-center gap-2">
-              <SegmentedControl accent
-                value={config.unlimited ? 'unlimited' : String(config.duration)}
-                onChange={(v) => v === 'unlimited' ? updateConfig({ unlimited: true }) : updateConfig({ duration: Number(v), unlimited: false })}
-                options={[...[15, 30, 60, 120].map((n) => ({ value: String(n), label: `${n}s` })), { value: 'unlimited', label: '∞' }]}
-              />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-1 rounded-md bg-muted p-1 text-foreground">
+                {[15, 30, 60, 120, 0].map((duration, i) => (
+                  <button key={duration} type="button"
+                    aria-pressed={duration ? !config.unlimited && config.duration === duration : isUnlimitedTime}
+                    onClick={() => updateConfig(duration ? { duration, unlimited: false } : { unlimited: true })}
+                    className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded px-2 text-xs font-medium hover:bg-background aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                    {duration ? s.durations[i] : <><Timer size={14} aria-hidden />{s.unlimited}</>}
+                  </button>
+                ))}
+              </div>
               <input
                 type="number"
                 min={5}
@@ -443,7 +495,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
           <Button
             size="sm"
             disabled={customText.trim().length === 0}
-            onClick={() => { setCustomStarted(true); resetTest(config) }}
+            onClick={() => { resetTest(config); setCustomStarted(true) }}
           >
             Start
           </Button>
@@ -452,10 +504,16 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
 
       {(config.mode !== 'custom' || customStarted) && (
         <div className="mx-auto mt-8 max-w-6xl">
-          {!isZen && status !== 'finished' && (
+          {isUnlimitedTime && status !== 'finished' && <p className="mb-3 text-center text-sm">{s.unlimitedHint}</p>}
+          {studio && status !== 'finished' && studio.dashboard({
+            clock:targetIsFixed ? (wordIndex+1)+' / '+words.length : clock,
+            wpm:wpmHistory.at(-1)?.wpm??0,accuracy:liveAccuracy,streak,
+            best,
+            progress:targetIsFixed?wordIndex/words.length:config.mode==='time'&&!isUnlimitedTime?now/config.duration:0
+          })}
+          {!studio && !isZen && status !== 'finished' && (
             <div className="mb-3 flex items-center justify-center gap-4 font-mono text-sm text-muted-foreground">
-              <span className="text-lg font-semibold text-primary">{config.mode === 'time' ? elapsedDisplay : `${wordIndex}/${words.length}`} {config.mode === 'time' ? s.timeLive : s.wordsLive}</span>
-              {isUnlimitedTime && status === 'running' && <span className="text-xs">{s.unlimitedHint}</span>}
+              <span className="text-lg font-semibold text-primary">{isUnlimitedTime && s.elapsed+' '}{config.mode === 'time' ? clock : `${wordIndex}/${words.length} ${s.wordsLive}`}</span>
             </div>
           )}
 
@@ -473,7 +531,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
                 aria-label="typing input"
               />
               {isZen ? (
-                <p style={{ fontSize, color: typedColor ?? undefined }} className={cn('min-h-32 whitespace-pre-wrap break-words font-mono leading-[1.75]', smoothCaret && 'transition-all')}>
+                <p style={{ fontSize, color: typedInk }} className={cn('min-h-32 whitespace-pre-wrap break-words font-mono leading-[1.75]', smoothCaret && 'transition-all')}>
                   {currentInput}
                   <span className="animate-pulse border-l-2 border-primary" />
                 </p>
@@ -496,14 +554,17 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
                 <div
                   ref={textContainerRef}
                   style={{
-                    maxHeight: (fontSize * 1.75 + 6) * 5.5, // line-height 1.75 + gap-y-1.5
-                    WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 70%, transparent 100%)',
-                    maskImage: 'linear-gradient(to bottom, black 0%, black 70%, transparent 100%)',
-                  }}
+                    maxHeight: (fontSize * 1.75 + 6) * (studio ? 3.6 : 5.5),
+                    maskImage: 'linear-gradient(to bottom, black 88%, transparent 100%)',
+                    '--pending-ink': pendingInk,
+                    '--typed-ink': typedInk,
+                  } as React.CSSProperties}
                   className="overflow-hidden"
                 >
                 <p style={{ fontSize }} className="flex flex-wrap gap-x-[0.6ch] gap-y-1.5 font-mono leading-[1.75]">
                   {words.map((w, wi) => {
+                    const ghost = pace-offset
+                    offset+=w.length+1
                     const typed = wi === wordIndex ? currentInput : (typedWords[wi] ?? '')
                     const cells = wi <= wordIndex ? wordCells(w, typed) : w.split('').map((c) => ({ char: c, status: 'pending' as CharStatus }))
                     // The caret sits at the boundary between typed and
@@ -536,17 +597,13 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
                         {cells.map((cell, ci) => (
                           <span key={ci} className="relative">
                             {ci === caretPos && caret}
+                            {ci===ghost && <span aria-hidden className="absolute bottom-0 left-0 h-1 w-full rounded-full bg-sky-500"/>}
                             <span
-                              style={
-                                cell.status === 'correct' && typedColor ? { color: typedColor }
-                                : cell.status === 'pending' && pendingColor ? { color: pendingColor }
-                                : undefined
-                              }
                               className={cn(
-                                cell.status === 'correct' && !typedColor && 'tt-typed',
+                                cell.status === 'correct' && 'tt-typed font-semibold',
                                 cell.status === 'incorrect' && 'text-destructive underline decoration-destructive',
                                 cell.status === 'extra' && 'text-destructive/70',
-                                cell.status === 'pending' && !pendingColor && 'tt-pending'
+                                cell.status === 'pending' && 'tt-pending'
                               )}
                             >
                               {cell.char}
@@ -563,8 +620,11 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
             </div>
           )}
 
+          {studio && status!=='finished' && !inFocus && studio.keyboard(isZen?'':words[wordIndex]?.[currentInput.length]??' ')}
+          {studio && status!=='finished' && isZen && <p className="text-center">Press Enter to finish</p>}
           {status !== 'finished' && (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex items-center justify-center gap-3">
+              {isUnlimitedTime && <Button disabled={status !== 'running'} onClick={() => endTest()}>{s.finishTest}</Button>}
               <Button variant="outline" size="sm" className="border-primary/40 text-primary hover:bg-primary/10 hover:text-primary" onClick={() => resetTest()}>
                 <RotateCcw className="size-3.5" /> {s.restart}
               </Button>
@@ -575,7 +635,14 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
       )}
 
       {status === 'finished' && result && (
-        <div className="mx-auto mt-8 max-w-5xl space-y-4">
+        <div ref={resultsRef} tabIndex={-1} aria-label={s.results}
+          className="mx-auto mt-8 max-w-5xl scroll-mt-24 space-y-4 outline-none">
+          <div className="sticky top-20 z-[5] flex items-center justify-between gap-2 rounded-xl border bg-card p-3 text-card-foreground shadow-sm">
+            <h2 className="text-lg font-semibold">{s.results} <span className="text-sm font-normal text-muted-foreground">· {result.timeSeconds}s</span></h2>
+            <Button className="min-h-11 px-6 font-semibold" onClick={() => resetTest()}>
+              <RotateCcw className="size-4" /> {s.restart}
+            </Button>
+          </div>
           {failed && (
             <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
               {config.difficulty === 'master' ? s.difficultyMasterHint : s.difficultyExpertHint}
@@ -591,6 +658,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
           </div>
 
           <Section title={s.characters}>
+            {studio && Object.keys(result.errorsByChar).length>0 && <Button variant="outline" size="sm" onClick={()=>studio.drill(Object.keys(result.errorsByChar).sort((a,b)=>result.errorsByChar[b]-result.errorsByChar[a]).slice(0,5))}>{locale==='bn'?'ভুল হওয়া কীগুলো অনুশীলন করুন':'Practise missed keys'} →</Button>}
             <p className="font-mono text-sm">
               <span className="text-foreground">{result.correctChars}</span> / <span className="text-destructive">{result.incorrectChars}</span> / <span className="text-destructive/70">{result.extraChars}</span> / <span className="text-muted-foreground">{result.missedChars}</span>
             </p>
@@ -610,8 +678,7 @@ export function TypingTestApp({ locale }: { locale: Locale }) {
             </Section>
           )}
 
-          <div className="flex justify-center gap-2">
-            <Button onClick={() => resetTest()}><RotateCcw className="size-3.5" /> {s.restart}</Button>
+          <div className="flex flex-wrap justify-center gap-2">
             <Button
               variant="outline"
               onClick={() => downloadResultImage({ wpm: result.wpm, accuracy: result.accuracy, rawWpm: result.rawWpm, consistency: result.consistency, mode: config.mode, label: labelFor(config) })}

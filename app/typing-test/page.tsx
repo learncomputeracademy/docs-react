@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { TypingTestApp } from '@/components/typing-test/typing-test-app'
+import { TypingPage } from '@/components/typing-test/typing-page'
 import { buildAlternates } from '@/lib/seo'
 
 export const metadata: Metadata = {
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 }
 
 export default function TypingTestPage() {
-  return <TypingTestApp locale="en" />
+  return <TypingPage locale="en" />
 }

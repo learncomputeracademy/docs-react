@@ -1,0 +1,38 @@
+.network-stage{isolation:isolate;--background:#101928;--foreground:#f0f6ff;--muted-foreground:#b3cae6;--muted:#18253e;--primary:#ff923d;background:radial-gradient(ellipse at 28% 27%,#243047,transparent 65%),radial-gradient(ellipse at 90% 88%,#133546,transparent 55%),#0d1422;color:#eaf3ff}
+.network-stage [data-device]{color:#ff913b}
+.network-stage [data-device=router],.network-stage [data-device=ap]{color:#35d6ff}
+.network-stage [data-device=server]{color:#aa93ff}
+.network-stage [data-device=switch]{color:#22deb0}
+.network-stage [data-device=phone]{color:#ff7fb4}
+.network-stage [data-device=cloud]{color:#76a6ff}
+.network-stage [data-device=box]{color:#ffd057}
+.network-stage [data-device] polygon[fill-opacity="0.07"]{fill-opacity:.27}
+.network-stage [data-device] polygon[fill-opacity="0.16"]{fill-opacity:.4}
+.network-stage [data-device] polygon[fill-opacity="0.28"]{fill-opacity:.58}
+.network-stage [data-device] text:last-child{fill:currentColor}
+.network-stage [data-active=true]>ellipse:first-child{fill-opacity:.95;filter:blur(3px)}
+.network-stage [data-device=router] circle{fill:#51ffb6;opacity:1;filter:drop-shadow(0 0 4px #23ff9d)}
+.network-stage [data-link=idle]{stroke:#67b3de;stroke-width:2}
+.network-stage [data-link=active]{stroke:#40ddfc;stroke-width:2.5}
+.network-stage [data-flight=normal]{color:#5ef7ad}
+.network-stage [data-flight=lost]{color:#ff6478}
+.network-stage [data-flight]>path{filter:drop-shadow(0 0 5px currentColor);opacity:.9}
+.network-stage [data-flight] text{fill:#0b1b28}
+@media(prefers-reduced-motion:no-preference){
+ .network-stage [data-device=router] circle:first-of-type{animation:led-blink 1.6s infinite}
+ @keyframes led-blink{20%,55%{opacity:.35}25%,70%{opacity:1}}
+}
+.network-stage [data-device] polygon[fill-opacity="0.07"]{fill-opacity:.62}
+.network-stage [data-device] polygon[fill-opacity="0.16"]{fill-opacity:.38}
+.network-stage [data-device] polygon[fill-opacity="0.28"]{fill-opacity:.2}
+.network-stage [data-device=cloud] path[fill-opacity="0.07"]{fill:#3178ed;fill-opacity:.85;stroke:#90d9ff}
+.network-stage [data-device=cloud] svg,.network-stage [data-device=server] line{color:#ceeeff;opacity:1}
+.network-stage [data-device=server] circle[r="1.8"]{fill:#53ffc4;filter:drop-shadow(0 0 3px #4ff)}
+.network-stage [data-device=switch] polygon[fill-opacity="0.55"]{fill:#f5db48;fill-opacity:1}
+.network-stage [data-device=phone] polygon[fill-opacity="0.28"]:last-child{fill:#ffa665;fill-opacity:.85}
+.network-stage [data-device=laptop] polygon[fill-opacity="0.18"]{fill:#182041;fill-opacity:.9}
+.network-stage [data-device=router] circle[r="3"]{fill:#ffdb4f}
+.network-stage [data-device] text{fill:#f5f7ff}
+.network-stage [data-device] text.font-mono{fill:currentColor}
+.network-stage [data-device] .fill-background{fill:#101928}
+.network-stage foreignObject div.border-2{background:#111b31;color:white;border-color:#ff9029}

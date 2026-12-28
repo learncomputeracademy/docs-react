@@ -22,6 +22,7 @@ const ADMIN_ONLY_PREFIXES = ['/admin/categories', '/admin/settings', '/admin/use
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  if (process.env.NODE_ENV === 'development' && /^\/(bn\/)?preview\/(?:v[234]|m[1-4]{4})$/.test(pathname)) return NextResponse.next()
   if (!pathname.startsWith('/admin')) return checkDocPath(request, pathname)
 
   let response = NextResponse.next({ request })

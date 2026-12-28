@@ -1,78 +1,68 @@
-// Snippets typed out by the homepage code window (components/magic/animated-code.tsx).
-// Shared so the server can highlight them (lib/shiki.ts tokenize) and the
-// client only types them out.
-export const SNIPPETS = [
+﻿export const SNIPPETS = [
   {
-    lang: 'css',
-    filename: 'style.css',
-    code: `.center {
-  margin: auto;
-  width: 60%;
-  border: 3px solid orange;
-  padding: 10px;
+    lang: 'css', filename: 'style.css',
+    code: `.planet {
+  width: 80px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    at 30% 20%, #ffde92,
+    #ff6814 50%, #721535
+  );
 }`,
   },
   {
-    lang: 'html',
-    filename: 'index.html',
-    code: `<!DOCTYPE html>
-<html lang="en">
-  <body>
-    <h1>Hello, world!</h1>
-    <p>Learn to build for the web.</p>
-  </body>
-</html>`,
+    lang: 'javascript', filename: 'orbit.js',
+    code: `const moon =
+  document.querySelector('.moon');
+
+moon.style.offsetPath =
+  'ellipse(44% 30% at center)';
+
+moon.animate({
+  offsetDistance: ['0%', '100%']
+}, 3200);`,
   },
   {
-    lang: 'javascript',
-    filename: 'script.js',
-    code: `function greet(name) {
-  return \`Hello, \${name}!\`
-}
-
-document
-  .querySelector('#btn')
-  .addEventListener('click', () => {
-    console.log(greet('world'))
-  })`,
-  },
-  {
-    lang: 'jsx',
-    filename: 'App.jsx',
-    code: `function App() {
-  const [count, setCount] = useState(0)
-
+    lang: 'jsx', filename: 'App.jsx',
+    code: `function Galaxy() {
   return (
-    <button onClick={() => setCount(count + 1)}>
-      Clicked {count} times
-    </button>
-  )
+    <div className="galaxy">
+      <Planet />
+      <Planet />
+      <Planet />
+    </div>
+  );
 }`,
   },
   {
-    lang: 'php',
-    filename: 'index.php',
-    code: `<?php
-  $name = "world";
-  echo "Hello, " . $name . "!";
-?>`,
+    lang: 'html', filename: 'index.html',
+    code: `<article class="space">
+  <div class="planet">
+    <span class="ring"></span>
+  </div>
+  <h2>Saturn</h2>
+</article>`,
   },
   {
-    lang: 'python',
-    filename: 'app.py',
-    code: `def greet(name):
-    return f"Hello, {name}!"
+    lang: 'python', filename: 'moons.py',
+    code: `moons = [
+    "Titan",
+    "Rhea",
+    "Dione",
+]
 
-for student in ["Amit", "Priya"]:
-    print(greet(student))`,
+for n, moon in enumerate(moons, 1):
+    print(f"{n}. {moon}")`,
   },
   {
-    lang: 'sql',
-    filename: 'query.sql',
-    code: `SELECT title, category
-FROM lessons
-WHERE published = TRUE
-ORDER BY created_at DESC
-LIMIT 5;`,
+    lang: 'php', filename: 'planet.php',
+    code: `<?php
+$name = "Saturn";
+$type = "Gas giant";
+?>
+
+<h2><?= $name ?></h2>
+<p><?= $type ?></p>`,
   },
-] as const
+]

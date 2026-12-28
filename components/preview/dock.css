@@ -1,0 +1,16 @@
+﻿.design-dock{position:fixed;z-index:10001;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;padding:5px;background:#18181bf7;border:1px solid #ffffff30;border-radius:15px;box-shadow:0 8px 28px #0004;color:#eee;font:600 12px monospace;max-width:96vw;flex-wrap:wrap;justify-content:center;width:max-content}
+.design-dock :is(a,button,select){cursor:pointer;display:grid;place-items:center;min-width:34px;height:32px;border-radius:9px}
+.design-dock :is(a,button):hover{background:#ffffff26}
+.design-dock [aria-current],.design-dock [aria-pressed=true]{background:#ff7926;color:#111}
+.design-dock hr{height:20px;border-left:1px solid #666;margin:0 3px}
+.design-dock select {background:#333}
+.design-frames{position:fixed;inset:0;background:#25252a;display:flex;gap:6px;z-index:10000;padding-bottom:72px;overflow:auto;overscroll-behavior:contain}
+.design-frames>div{flex:1;min-width:300px;display:flex;flex-direction:column;align-items:center}
+.design-frames label{color:white;font:12px monospace;padding:8px}
+.design-frames iframe{height:100%;max-width:100%;border:0;background:white}
+body:has(.design-frames){overflow:hidden}
+@media(max-width:480px){.design-dock :is(a,button){min-width:29px}.design-frames{padding-bottom:104px}}
+.mix-options{position:absolute;bottom:calc(100% + 8px);background:#18181b;padding:16px;border-radius:14px;width:284px;display:grid;gap:10px;border:1px solid #ffffff30}
+.mix-options label{display:flex;justify-content:space-between;align-items:center}
+.mix-options select{padding-inline:6px}
+.mix-options a{background:#ff7926;color:#111}

@@ -1,0 +1,60 @@
+.netlab{width:100%;padding:18px clamp(12px,2vw,38px) 60px;background:color-mix(in srgb,var(--muted) 65%,var(--background));font-size:14px;flex:1}
+.netlab[data-wide=true]{position:fixed;inset:0;z-index:999;overflow:auto;overscroll-behavior:contain}
+.netlab>header,.netbar,.transport,.trip,.netsteps>small,.netlab h1{display:flex;align-items:center;gap:10px}
+.netlab>header{margin:0 auto 18px;flex-wrap:wrap}
+.netlab h1{font-size:24px;letter-spacing:-.05em;font-weight:700;margin-right:auto}
+.netlab h1 svg,.netsteps b,.caption small,.netsteps>small svg{color:var(--primary)}
+.netlab :is(button,summary,select){cursor:pointer}
+.netlab :is(header,.netbar,.transport,.trip) :is(button,select),.netlab .loss{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--card);border-radius:9px;min-height:36px;padding:6px 11px;font-size:13px;font-weight:550}
+.netlab button:disabled{opacity:.4;cursor:default}
+.netlab button:not(:disabled):hover{border-color:var(--primary);color:var(--primary)}
+.netlab .transport .go,.netlab .trip button[aria-pressed=true]{background:#ff7524;color:#191007;border-color:#ff7524}
+.netbody,.netgrid{display:grid;gap:16px;grid-template-columns:235px minmax(0,1fr);align-items:start}
+.netgrid{grid-template-columns:minmax(0,1fr) 260px}
+.netlab section,.trip{border:1px solid var(--border);background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 16px #18181b06;min-width:0}
+.netlab .viewer{padding:0;overflow:hidden}
+.netbar{padding:12px 16px;flex-wrap:wrap}
+.netbar strong{font:700 19px var(--font-mono)}
+.netbar span{color:var(--muted-foreground);font-size:13px;flex:1}
+.netcanvas{height:clamp(215px, min(42vw, 100svh - 385px), 64svh);overflow:auto;background:radial-gradient(ellipse at 55% 85%,#fe832322,transparent 65%),var(--background);border-block:1px solid var(--border)}
+.netcanvas svg{display:block;width:100%;height:100%;aspect-ratio:auto}
+.netcanvas svg g text{font-weight:600}
+.netcanvas svg g.transition-colors{filter:drop-shadow(0 5px 3px #30140018)}
+.scrub{display:flex;padding:0 16px;gap:5px}
+.scrub button{flex:1;padding:12px 0}
+.scrub button:before{content:'';display:block;height:5px;border-radius:5px;background:var(--border)}
+.scrub button[data-past=true]:before,.scrub button:hover:before{background:#ff7524}
+.transport{padding:4px 16px 16px;flex-wrap:wrap;gap:6px}
+.transport select,.netbar button{margin-left:auto}
+.caption{border-top:1px solid var(--border);padding:16px 20px;line-height:1.65}
+.netlab h2{font-size:18px;font-weight:650;margin:3px 0 8px}
+.netlab small{font:600 11px var(--font-mono);letter-spacing:.08em}
+.caption .loss{margin-top:12px;color:var(--primary)}
+.netsteps button{display:flex;gap:12px;width:100%;text-align:left;padding:12px 10px;border-radius:10px;font-size:13px}
+.netsteps>small{margin:4px 0 12px}
+.netsteps button small{display:block;margin-top:4px;color:var(--muted-foreground);letter-spacing:0;line-height:1.5}
+.netsteps button[aria-current],.netsteps button[aria-pressed=true]{background:var(--accent);color:var(--primary)}
+.packet-stack{border-top:1px solid var(--border);padding-top:14px;margin-top:10px}
+.packet-stack button{margin-top:9px;justify-content:space-between;border:1px solid var(--border);box-shadow:0 3px var(--border);transform:perspective(420px) rotateX(12deg)}
+.packet-stack p{font-size:12px;line-height:1.65;margin-top:16px;overflow-wrap:anywhere}
+.netinspect{margin-top:16px}
+.netinspect details{margin-top:16px}
+.trip{margin-bottom:14px;flex-wrap:wrap}
+.netinspect+.trip,.netbody .trip{margin-top:16px}
+.netbody[data-open=true] aside,.netlab[data-wide=true] .netbody[data-open=false] aside{display:none}
+.netbody[data-open=true],.netlab[data-wide=true] .netbody[data-open=false]{grid-template-columns:1fr}
+.netlab[data-wide=true] .netbody[data-open=true]{grid-template-columns:235px minmax(0,1fr)}
+.netlab[data-wide=true] .netbody[data-open=true] aside{display:block}
+@media(max-width:1150px){.netgrid{grid-template-columns:1fr}.netsteps{display:grid;grid-template-columns:1fr 1fr}.netsteps>small,.packet-stack{grid-column:1/-1}}
+@media(max-width:900px){
+ .netlab .netbody,.netlab[data-wide=true] .netbody[data-open=true]{grid-template-columns:1fr}
+ .netbody[data-open=false] aside{display:none}
+ .netbody[data-open=true] aside{display:block}
+ .netlab h1{width:100%}
+ .netbar span{display:none}
+ .netlab>header{gap:5px}
+ .netlab>header :is(button,select){padding:5px 8px;font-size:12px}
+ .netsteps{display:block}
+ .netcanvas{height:clamp(225px,65vw,54svh)}
+ .transport button{padding:5px 8px!important}
+}

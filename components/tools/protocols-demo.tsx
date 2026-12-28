@@ -23,7 +23,7 @@ const subscribeHash = (fn: () => void) => {
 const readHash = () => window.location.hash.slice(1)
 
 // ── lesson browser ──────────────────────────────────────────────────────
-function Browser({ lessons, current, locale, onPick }: { lessons: Lesson[]; current: string; locale: Locale; onPick: (id: string) => void }) {
+export function Browser({ lessons, current, locale, onPick }: { lessons: Lesson[]; current: string; locale: Locale; onPick: (id: string) => void }) {
   const s = pvs(locale)
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState<CategoryId | 'all'>('all')
